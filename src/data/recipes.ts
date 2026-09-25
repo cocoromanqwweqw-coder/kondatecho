@@ -3,7 +3,7 @@ import { HEALTH_TAGS } from '../types'
 import { RECIPES_EXTRA } from './recipesExtra'
 import { RECIPES_TRENDING } from './recipesTrending'
 import { RECIPES_HEALTH } from './recipesHealth'
-import { RECIPES_BULK } from './recipesBulk'
+import { RECIPES_FRESH } from './recipesFresh'
 import {
   enrichRecipeHealth,
   isHealthRecipe,
@@ -145,7 +145,7 @@ export const CURATED_RECIPES: Recipe[] = mergeRecipes(
   RECIPES_HEALTH
 )
 
-export const RECIPES: Recipe[] = mergeRecipes(CURATED_RECIPES, RECIPES_BULK)
+export const RECIPES: Recipe[] = mergeRecipes(CURATED_RECIPES, RECIPES_FRESH)
 
 const RECIPE_SEARCH_INDEX: RecipeSearchIndexEntry[] = buildRecipeSearchIndex(RECIPES)
 

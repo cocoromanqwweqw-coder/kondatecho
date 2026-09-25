@@ -331,7 +331,7 @@ function FreeMemoField({
         }}
         onBlur={flush}
         placeholder="店・予算・忘れものなど、自由に…"
-        rows={4}
+        rows={6}
         className="w-full resize-y rounded-lg border border-gray-200 px-3 py-1.5 text-base leading-snug focus:outline-none focus:ring-2 focus:ring-orange-300"
       />
     </label>
@@ -691,25 +691,27 @@ export function ShoppingMemoPanel({ app, customEditorId, onCustomEditorConsumed 
                     const checked = isShoppingChecked(item.name, state.shoppingCheckedNames)
                     const dayLabel = item.days.map((d) => DAYS[d]).join('・')
                     return (
-                      <li key={`plan-${item.name}`} className="flex min-w-0 items-center gap-1.5 py-0.5">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleShoppingChecked(item.name)}
-                          className="h-3.5 w-3.5 shrink-0 accent-orange-500"
-                          aria-label={`${item.name}を買った`}
-                        />
-                        <p
-                          className={`min-w-0 flex-1 truncate text-sm ${checked ? 'text-gray-400 line-through' : 'text-gray-800'}`}
-                        >
-                          {item.name}
-                          {item.count > 1 && (
-                            <span className="ml-0.5 text-xs text-gray-400">×{item.count}</span>
-                          )}
-                          <span className="ml-1 text-[11px] font-normal text-gray-400">
-                            {dayLabel}
+                      <li key={`plan-${item.name}`} className="min-w-0">
+                        <label className="flex cursor-pointer items-center gap-2 py-1.5">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleShoppingChecked(item.name)}
+                            className="h-5 w-5 shrink-0 accent-orange-500"
+                            aria-label={`${item.name}を買った`}
+                          />
+                          <span
+                            className={`min-w-0 flex-1 truncate text-sm ${checked ? 'text-gray-400 line-through' : 'text-gray-800'}`}
+                          >
+                            {item.name}
+                            {item.count > 1 && (
+                              <span className="ml-0.5 text-xs text-gray-400">×{item.count}</span>
+                            )}
+                            <span className="ml-1 text-[11px] font-normal text-gray-400">
+                              {dayLabel}
+                            </span>
                           </span>
-                        </p>
+                        </label>
                       </li>
                     )
                   })}
