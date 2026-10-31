@@ -70,6 +70,7 @@ export interface Recipe {
   ingredients: string[]
   cookingTime: number
   difficulty: '簡単' | '普通' | 'やや手間'
+  /** 一言メモ。手入力では簡単な作り方 */
   description: string
   /** 主食・主菜・副菜 */
   dishRole?: DishRole
@@ -156,6 +157,16 @@ export const GENRES: Genre[] = [
 export const DAYS = ['日', '月', '火', '水', '木', '金', '土'] as const
 
 export const MEAL_TYPES: MealType[] = ['夜']
+
+const CUSTOM_HOWTO_PLACEHOLDER = '手入力レシピ'
+
+/** 手入力レシピに書いた簡単な作り方。未入力と旧プレースホルダは空にする */
+export function getCustomHowTo(recipe: Recipe): string {
+  if (!recipe.custom) return ''
+  const text = (recipe.description ?? '').trim()
+  if (!text || text === CUSTOM_HOWTO_PLACEHOLDER) return ''
+  return text
+}
 
 /** マトリクス表示用の短いジャンル名 */
 export const GENRE_SHORT: Record<Genre, string> = {

@@ -466,7 +466,7 @@ export function useAppState() {
   )
 
   const addCustomRecipe = useCallback(
-    (name: string, dishRole: DishRole, ingredients: string[] = []) => {
+    (name: string, dishRole: DishRole, ingredients: string[] = [], howTo = '') => {
     const trimmed = name.trim()
     if (!trimmed) return null
 
@@ -486,7 +486,7 @@ export function useAppState() {
       ingredients: parsed,
       cookingTime: 0,
       difficulty: '普通',
-      description: '手入力レシピ',
+      description: howTo.trim(),
       dishRole,
       custom: true,
     }
@@ -501,7 +501,12 @@ export function useAppState() {
   const updateCustomRecipe = useCallback(
     (
       id: string,
-      patch: { name?: string; dishRole?: DishRole; ingredients?: string[] }
+      patch: {
+        name?: string
+        dishRole?: DishRole
+        ingredients?: string[]
+        description?: string
+      }
     ) => {
       setState((prev) => ({
         ...prev,
@@ -524,6 +529,8 @@ export function useAppState() {
             name,
             dishRole: patch.dishRole ?? r.dishRole,
             ingredients,
+            description:
+              patch.description !== undefined ? patch.description.trim() : r.description,
           }
         }),
       }))

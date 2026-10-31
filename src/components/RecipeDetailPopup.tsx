@@ -1,7 +1,6 @@
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import type { DishRole, Recipe } from '../types'
-import { DAYS, DISH_ROLE_EMOJI } from '../types'
+import { DAYS, DISH_ROLE_EMOJI, getCustomHowTo, type DishRole, type Recipe } from '../types'
 import { RecipePhoto } from './RecipePhoto'
 import { RecipeLinks } from './RecipeLinks'
 import { HealthTagBadges } from './HealthTagBadges'
@@ -42,6 +41,8 @@ export function RecipeDetailPopup({
       document.removeEventListener('keydown', onKey)
     }
   }, [onClose])
+
+  const howTo = getCustomHowTo(recipe)
 
   return createPortal(
     <div
@@ -105,9 +106,18 @@ export function RecipeDetailPopup({
             </div>
           </div>
 
-          {recipe.description && (
-            <p className="text-sm leading-relaxed text-gray-600">{recipe.description}</p>
-          )}
+          {recipe.custom
+            ? howTo && (
+                <div>
+                  <p className="mb-1.5 text-xs font-semibold text-gray-500">作り方</p>
+                  <p className="whitespace-pre-wrap text-sm leading-relaxed text-gray-600">
+                    {howTo}
+                  </p>
+                </div>
+              )
+            : recipe.description && (
+                <p className="text-sm leading-relaxed text-gray-600">{recipe.description}</p>
+              )}
 
           {recipe.ingredients.length > 0 && (
             <div>

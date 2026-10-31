@@ -6,7 +6,13 @@ import {
   matchesJapaneseSearch,
 } from '../lib/japaneseText'
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock'
-import { DISH_ROLE_EMOJI, DISH_ROLES, type DishRole, type Recipe } from '../types'
+import {
+  DISH_ROLE_EMOJI,
+  DISH_ROLES,
+  getCustomHowTo,
+  type DishRole,
+  type Recipe,
+} from '../types'
 
 type App = ReturnType<typeof useAppState>
 
@@ -30,10 +36,12 @@ function splitSearchTerms(query: string): string[] {
 function recipeMatchesQuery(recipe: Recipe, query: string): boolean {
   const terms = splitSearchTerms(query)
   if (terms.length === 0) return true
+  const howTo = getCustomHowTo(recipe)
   return terms.every(
     (term) =>
       matchesJapaneseSearch(recipe.name, term) ||
-      matchesIngredientSearchAny(term, recipe.ingredients)
+      matchesIngredientSearchAny(term, recipe.ingredients) ||
+      (howTo ? matchesJapaneseSearch(howTo, term) : false)
   )
 }
 
@@ -60,6 +68,7 @@ export function CustomRecipePanel({
   const [dishRole, setDishRole] = useState<DishRole>('主菜')
   const [ingredients, setIngredients] = useState<string[]>([])
   const [ingredientDraft, setIngredientDraft] = useState('')
+  const [howTo, setHowTo] = useState('')
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
 
   const customRecipes = state.customRecipes ?? []
@@ -93,6 +102,7 @@ export function CustomRecipePanel({
     setDishRole(recipe.dishRole ?? '主菜')
     setIngredients([...recipe.ingredients])
     setIngredientDraft('')
+    setHowTo(getCustomHowTo(recipe))
   }
 
   const resetForm = () => {
@@ -101,6 +111,7 @@ export function CustomRecipePanel({
     setDishRole('主菜')
     setIngredients([])
     setIngredientDraft('')
+    setHowTo('')
   }
 
   const addDraftIngredients = () => {
@@ -135,17 +146,24 @@ export function CustomRecipePanel({
     const trimmed = name.trim()
     if (!trimmed) return
     const all = collectIngredients()
+    const howToText = howTo.trim()
     if (editingId) {
-      updateCustomRecipe(editingId, { name: trimmed, dishRole, ingredients: all })
+      updateCustomRecipe(editingId, {
+        name: trimmed,
+        dishRole,
+        ingredients: all,
+        description: howToText,
+      })
       const updated = {
         ...(customRecipes.find((r) => r.id === editingId) as Recipe),
         name: trimmed,
         dishRole,
         ingredients: all,
+        description: howToText,
       }
       if (placeAfter) onPlace(updated)
     } else {
-      const id = addCustomRecipe(trimmed, dishRole, all)
+      const id = addCustomRecipe(trimmed, dishRole, all, howToText)
       if (id && placeAfter) {
         onPlace({
           id,
@@ -154,7 +172,7 @@ export function CustomRecipePanel({
           ingredients: all,
           cookingTime: 0,
           difficulty: '普通',
-          description: '手入力レシピ',
+          description: howToText,
           dishRole,
           custom: true,
         })
@@ -235,11 +253,11 @@ export function CustomRecipePanel({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="料理名・材料をまとめて検索"
+              placeholder="料理名・材料・作り方をまとめて検索"
               className="w-full rounded-lg border border-gray-200 px-3 py-2 text-base focus:outline-none focus:ring-1 focus:ring-orange-300"
             />
             <p className="mt-1 text-[10px] text-gray-400">
-              スペース区切りで全部含む。材料でもヒットします
+              スペース区切りで全部含む。材料・作り方でもヒットします
             </p>
             {filtered.length === 0 ? (
               <p className="mt-6 text-center text-sm text-gray-400">
@@ -249,7 +267,9 @@ export function CustomRecipePanel({
               </p>
             ) : (
               <ul className="mt-3 space-y-2">
-                {filtered.map((recipe) => (
+                {filtered.map((recipe) => {
+                  const recipeHowTo = getCustomHowTo(recipe)
+                  return (
                   <li
                     key={recipe.id}
                     className="rounded-xl border border-orange-100 bg-orange-50/40 px-3 py-2"
@@ -264,6 +284,11 @@ export function CustomRecipePanel({
                             ? recipe.ingredients.join('、')
                             : '材料未入力'}
                         </p>
+                        {recipeHowTo ? (
+                          <p className="mt-0.5 line-clamp-2 whitespace-pre-wrap text-[11px] text-gray-400">
+                            {recipeHowTo}
+                          </p>
+                        ) : null}
                       </div>
                     </div>
                     <div className="mt-2 flex flex-wrap gap-1.5">
@@ -306,7 +331,8 @@ export function CustomRecipePanel({
                       )}
                     </div>
                   </li>
-                ))}
+                  )
+                })}
               </ul>
             )}
           </div>
@@ -386,6 +412,16 @@ export function CustomRecipePanel({
                 ))}
               </div>
             )}
+            <label className="mt-3 block text-[11px] font-medium text-gray-500">
+              簡単な作り方（任意）
+            </label>
+            <textarea
+              value={howTo}
+              onChange={(e) => setHowTo(e.target.value)}
+              rows={4}
+              placeholder="例：肉を炒めて、玉ねぎを入れて煮込む"
+              className="mt-1 w-full resize-y rounded-lg border border-gray-200 px-3 py-2 text-base leading-relaxed focus:outline-none focus:ring-1 focus:ring-orange-300"
+            />
             <div className="mt-4 flex gap-2">
               <button
                 type="submit"
