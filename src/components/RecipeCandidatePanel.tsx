@@ -282,7 +282,9 @@ export function RecipeCandidatePanel({
     }
     if (state.shidokuLean) {
       const lean = list.filter((r) => isShidokuAcceptable(r))
-      list = lean.sort((a, b) => shidokuHits(a).length - shidokuHits(b).length)
+      list = isSearching
+        ? lean
+        : lean.sort((a, b) => shidokuHits(a).length - shidokuHits(b).length)
     }
     return list
   }, [

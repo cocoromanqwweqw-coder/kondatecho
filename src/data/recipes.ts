@@ -16,6 +16,7 @@ import {
   type RecipeSearchIndexEntry,
 } from '../lib/recipeSearchIndex'
 import { getLiveIndex, getLiveRecipes } from '../lib/recipeCatalogState'
+import { recipeNameKey } from '../lib/recipeHousehold'
 
 const BASE_RECIPES: Recipe[] = [
   // 和食
@@ -126,12 +127,16 @@ export function enrichRecipe(recipe: Recipe): Recipe {
 }
 
 export function mergeRecipes(...sources: Recipe[][]): Recipe[] {
-  const seen = new Set<string>()
+  const seenIds = new Set<string>()
+  const seenNames = new Set<string>()
   const merged: Recipe[] = []
   for (const source of sources) {
     for (const recipe of source) {
-      if (seen.has(recipe.id)) continue
-      seen.add(recipe.id)
+      if (seenIds.has(recipe.id)) continue
+      const nameKey = recipeNameKey(recipe.name)
+      if (seenNames.has(nameKey)) continue
+      seenIds.add(recipe.id)
+      seenNames.add(nameKey)
       merged.push(enrichRecipe(recipe))
     }
   }

@@ -1,5 +1,6 @@
 import type { Recipe } from '../types'
 import { getInventoryUsageCount } from './mealPlanner'
+import { isStapleRecipe } from './recipeHousehold'
 
 export type SortMode = 'recommend' | 'trending' | 'inventory' | 'quick'
 
@@ -16,7 +17,8 @@ function recommendScore(
   wantToUseRecipeIds: string[]
 ): number {
   let score = 0
-  if (recipe.trending) score += 1000
+  if (isStapleRecipe(recipe)) score += 800
+  if (recipe.trending) score += 120
   if (wantToUseRecipeIds.includes(recipe.id)) score += 500
   score += getInventoryUsageCount(recipe, inventoryNames) * 80
   if (recipe.difficulty === '簡単') score += 30

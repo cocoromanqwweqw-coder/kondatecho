@@ -5,6 +5,10 @@ import {
   matchesIngredientSearchAny,
   matchesJapaneseSearch,
 } from '../lib/japaneseText'
+import {
+  buildRecipeSearchIndex,
+  sortIndexedRecipesBySearch,
+} from '../lib/recipeSearchIndex'
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock'
 import {
   DISH_ROLE_EMOJI,
@@ -91,10 +95,11 @@ export function CustomRecipePanel({
     resetForm()
   }, [open, initialRecipeId])
 
-  const filtered = useMemo(
-    () => [...customRecipes.filter((r) => recipeMatchesQuery(r, query))].reverse(),
-    [customRecipes, query]
-  )
+  const filtered = useMemo(() => {
+    const matched = customRecipes.filter((r) => recipeMatchesQuery(r, query))
+    if (!query.trim()) return [...matched].reverse()
+    return sortIndexedRecipesBySearch(buildRecipeSearchIndex(matched), { query })
+  }, [customRecipes, query])
 
   const fillForm = (recipe: Recipe) => {
     setEditingId(recipe.id)

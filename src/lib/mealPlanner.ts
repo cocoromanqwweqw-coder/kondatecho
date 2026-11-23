@@ -4,7 +4,10 @@ import {
   buildRecipeSearchIndex,
   indexMatchesIngredient,
   indexMatchesText,
+  sortIndexedRecipesBySearch,
+  type RecipeSearchIndexEntry,
 } from './recipeSearchIndex'
+import { isCoreDinnerRecipe, isNicheRecipe, isStapleRecipe } from './recipeHousehold'
 import { isShidokuAcceptable, shidokuHits } from './shidoku'
 import type { AppState, DishRole, Genre, MealType, PlannedMeal, Recipe } from '../types'
 import { DAYS, DISH_ROLES, MEAL_TYPES } from '../types'
@@ -39,9 +42,13 @@ function scoreRecipe(recipe: Recipe, ctx: ScoreContext): number {
   }
 
   if (ctx.favoriteRecipeIds.includes(recipe.id)) score += 50
-  if (recipe.trending) score += 40
-  if (recipe.difficulty === '簡単') score += 12
-  if (recipe.cookingTime <= 20) score += 8
+  if (isStapleRecipe(recipe)) score += 70
+  if (isCoreDinnerRecipe(recipe)) score += 32
+  if (recipe.trending) score += 2
+  if (isNicheRecipe(recipe)) score -= 90
+  if (recipe.difficulty === '簡単') score += 4
+  if (recipe.cookingTime >= 15 && recipe.cookingTime <= 40) score += 12
+  else if (recipe.cookingTime <= 20) score += 3
   if (ctx.preferredGenres.length > 0 && ctx.preferredGenres.includes(recipe.genre)) score += 15
   if (ctx.shidokuLean) {
     const hits = shidokuHits(recipe)
@@ -60,9 +67,9 @@ function scoreRecipe(recipe: Recipe, ctx: ScoreContext): number {
   if (sameGenreCount >= 2) score -= 10
 
   if (ctx.dayIndex >= 5 && recipe.difficulty === 'やや手間') score += 5
-  if (ctx.dayIndex < 5 && recipe.cookingTime <= 20) score += 8
+  if (ctx.dayIndex < 5 && recipe.cookingTime >= 15 && recipe.cookingTime <= 30) score += 6
 
-  score += Math.random() * 5
+  score += Math.random() * 2
   return score
 }
 
@@ -124,7 +131,7 @@ export function generateWeeklyPlan(state: AppState): PlannedMeal[] {
 
   for (let dayIndex = 0; dayIndex < 7; dayIndex++) {
     for (const mealType of MEAL_TYPES) {
-      let candidates = getRecipes()
+      let candidates = getRecipes().filter((r) => !isNicheRecipe(r))
       const disabledGenres = state.dayDisabledGenres[dayIndex] ?? []
       if (disabledGenres.length > 0) {
         const filtered = candidates.filter((r) => !disabledGenres.includes(r.genre))
@@ -193,7 +200,7 @@ export function getCandidateRecipes(
 ): Recipe[] {
   let list = [
     ...getCustomRecipesForRole(state, role),
-    ...getRecipes().filter((r) => r.dishRole === role),
+    ...getRecipes().filter((r) => r.dishRole === role && !isNicheRecipe(r)),
   ]
   const disabled = state.dayDisabledGenres[dayIndex] ?? []
   if (disabled.length > 0) {
@@ -298,44 +305,25 @@ export function searchCandidateRecipes(
   ]
 
   const seen = new Set<string>()
-  let list: Recipe[] = []
+  let matched: RecipeSearchIndexEntry[] = []
   for (const entry of searchIndex) {
-    const recipe = entry.recipe
-    if (seen.has(recipe.id)) continue
+    if (seen.has(entry.recipe.id)) continue
     if (q && !indexMatchesText(entry, q)) continue
     if (ing && !indexMatchesIngredient(entry, ing)) continue
-    seen.add(recipe.id)
-    list.push(recipe)
+    seen.add(entry.recipe.id)
+    matched.push(entry)
   }
 
   const disabled = state.dayDisabledGenres[dayIndex] ?? []
   if (disabled.length > 0) {
-    const filtered = list.filter((r) => !disabled.includes(r.genre))
-    if (filtered.length > 0) list = filtered
+    const filtered = matched.filter((entry) => !disabled.includes(entry.recipe.genre))
+    if (filtered.length > 0) matched = filtered
   }
   if (state.shidokuLean) {
-    list = list.filter((r) => isShidokuAcceptable(r))
+    matched = matched.filter((entry) => isShidokuAcceptable(entry.recipe))
   }
 
-  const inventoryNames = state.inventory.map((i) => i.name)
-  const wantToUseInventory = state.inventory.filter((i) => i.wantToUse).map((i) => i.name)
-  const ctx: ScoreContext = {
-    inventoryNames,
-    wantToUseInventory,
-    favoriteRecipeIds: state.favoriteRecipeIds,
-    usedRecipeIds: new Set(),
-    usedDuplicateKeys: new Set(),
-    preferredGenres: state.preferredGenres,
-    shidokuLean: state.shidokuLean,
-    dayIndex,
-  }
-
-  return sortCustomFirst(
-    [...list]
-      .map((recipe) => ({ recipe, score: scoreRecipe(recipe, ctx) }))
-      .sort((a, b) => b.score - a.score)
-      .map(({ recipe }) => recipe)
-  ).slice(0, limit)
+  return sortIndexedRecipesBySearch(matched, { query: q, ingredient: ing }).slice(0, limit)
 }
 
 export function getMissingIngredients(
