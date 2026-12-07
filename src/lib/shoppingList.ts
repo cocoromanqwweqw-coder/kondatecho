@@ -1,5 +1,6 @@
 import type { AppState, DishRole, Recipe } from '../types'
 import { DAYS, DISH_ROLES } from '../types'
+import { preferIngredientName } from './japaneseText'
 import { classifyIngredient, SHOPPING_CATEGORIES, type ShoppingCategory } from './ingredientCategory'
 import { getSlot, ingredientMatch } from './mealPlanner'
 import { resolveRecipe } from './recipeResolver'
@@ -51,6 +52,7 @@ export function buildPlanShoppingItems(state: AppState): PlanShoppingItem[] {
       if (inventoryNames.some((stock) => ingredientMatch(ing, stock))) continue
       const existing = groups.find((g) => ingredientMatch(g.name, ing))
       if (existing) {
+        existing.name = preferIngredientName(existing.name, ing)
         existing.count += 1
         if (!existing.days.includes(meal.dayIndex)) existing.days.push(meal.dayIndex)
         if (!existing.recipeNames.includes(recipe.name)) {

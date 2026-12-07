@@ -330,16 +330,21 @@ export function matchesJapaneseSearch(haystack: string, needle: string): boolean
 
 /**
  * 買い物メモ・在庫用の同一判定。
- * 表記ゆれだけをまとめ、豚ヒレと豚ロースのような部位は別にする。
+ * 表記ゆれと末尾の「肉」だけをまとめ、豚ヒレと豚ロースのような部位は別にする。
  * （検索の「豚で豚ヒレもヒット」とは分ける）
  */
 const EXACT_INGREDIENT_SYNONYMS: readonly string[][] = [
   ['豚肉', 'ポーク', 'pork'],
-  ['豚ひき肉', '豚挽き肉'],
-  ['豚バラ肉', '豚ばら肉'],
-  ['鶏もも肉', '鶏腿肉'],
-  ['鶏むね肉', '鶏胸肉'],
-  ['合い挽き肉', '合いびき肉', '合挽き肉'],
+  ['豚ひき肉', '豚ひき', '豚挽き肉'],
+  ['豚バラ肉', '豚バラ', '豚ばら肉', '豚ばら'],
+  ['豚ロース肉', '豚ロース'],
+  ['豚ヒレ肉', '豚ヒレ', '豚ひれ肉', '豚ひれ'],
+  ['鶏もも肉', '鶏もも', '鶏腿肉'],
+  ['鶏むね肉', '鶏むね', '鶏胸肉'],
+  ['鶏ひき肉', '鶏ひき', '鶏挽き肉'],
+  ['鶏ささみ', 'ささみ'],
+  ['合い挽き肉', '合い挽き', '合いびき肉', '合挽き肉'],
+  ['牛肉', 'ビーフ', 'beef'],
   ['卵', 'たまご'],
   ['玉ねぎ', 'たまねぎ'],
   ['じゃがいも', 'ジャガイモ'],
@@ -347,15 +352,23 @@ const EXACT_INGREDIENT_SYNONYMS: readonly string[][] = [
   ['ねぎ', 'ネギ', '長ねぎ', '長ネギ'],
 ]
 
+/** 鶏もも肉 ↔ 鶏もも のように、末尾の「肉」だけ違う表記をそろえる */
+function stripTrailingNiku(normalized: string): string {
+  if (normalized.endsWith('にく') && normalized.length > 2) {
+    return normalized.slice(0, -2)
+  }
+  return normalized
+}
+
 function exactIngredientKey(name: string): string {
   const normalized = normalizeProlongedSound(normalizeJapaneseText(name))
   if (!normalized) return ''
   for (const group of EXACT_INGREDIENT_SYNONYMS) {
     if (group.some((term) => normalizeProlongedSound(normalizeJapaneseText(term)) === normalized)) {
-      return normalizeProlongedSound(normalizeJapaneseText(group[0]))
+      return stripTrailingNiku(normalizeProlongedSound(normalizeJapaneseText(group[0])))
     }
   }
-  return normalized
+  return stripTrailingNiku(normalized)
 }
 
 export function sameIngredientName(a: string, b: string): boolean {
@@ -363,6 +376,14 @@ export function sameIngredientName(a: string, b: string): boolean {
   const right = exactIngredientKey(b)
   if (!left || !right) return false
   return left === right
+}
+
+/** 買い物メモ表示用。同じ材料なら、より具体的な表記を残す */
+export function preferIngredientName(a: string, b: string): string {
+  const na = normalizeJapaneseText(a)
+  const nb = normalizeJapaneseText(b)
+  if (na.length !== nb.length) return na.length >= nb.length ? a : b
+  return a
 }
 
 /** 複数フィールドを横断検索 */
