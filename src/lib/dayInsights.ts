@@ -64,7 +64,7 @@ const PROTEIN_KW = [
 ]
 const VEG_KW = [
   '玉ねぎ', 'にんじん', 'キャベツ', 'ピーマン', 'トマト', 'なす', '白菜',
-  'ほうれん草', 'もやし', 'ブロッコリー', 'きゅうり', '大根', 'ごぼう', 'レタス',
+  'ほうれん草', 'もやし', '貝割れ', 'かいわれ', 'ブロッコリー', 'きゅうり', '大根', 'ごぼう', 'レタス',
   'きのこ', 'わかめ', 'ねぎ', 'パプリカ', 'オクラ', 'アスパラ', '小松菜',
 ]
 const CARB_KW = ['ご飯', '米', 'パン', 'パスタ', 'うどん', 'ラーメン', 'そば', 'じゃがいも', '餅', '麺']
@@ -74,6 +74,64 @@ const IRON_KW = ['レバー', 'ほうれん草', 'あさり', '牛肉', '納豆'
 const VITC_KW = ['レモン', 'オレンジ', 'ブロッコリー', 'ピーマン', 'キウイ', 'いちご', 'キャベツ']
 const SALT_KW = ['醤油', '塩', '味噌', 'めんつゆ', 'コンソメ', 'ケチャップ', 'ソース', 'ハム']
 const SUGAR_KW = ['砂糖', 'みりん', 'はちみつ', 'ケチャップ', 'あん', 'ジャム']
+const ZINC_KW = [
+  '牡蠣',
+  'レバー',
+  '牛肉',
+  'チーズ',
+  '納豆',
+  '煮干し',
+  'うなぎ',
+  'カニ',
+  '蟹',
+  'ごま',
+  'ナッツ',
+  'カシュー',
+  'するめ',
+  'ほたて',
+  '帆立',
+  'あさり',
+  '卵',
+  'のり',
+  '海苔',
+  'しらす',
+]
+const PROTEIN_PICK_KW = [
+  ...PROTEIN_KW,
+  '鮭',
+  'さけ',
+  'さば',
+  'ぶり',
+  'マグロ',
+  'たら',
+  'タラ',
+  'いか',
+  'イカ',
+  'たこ',
+  'タコ',
+  'しらす',
+  '魚',
+]
+
+export const NUTRIENT_PICKS = ['タンパク質', '脂質', 'カルシウム', 'ビタミンC', '亜鉛'] as const
+
+export type NutrientPick = (typeof NUTRIENT_PICKS)[number]
+
+const NUTRIENT_PICK_KEYWORDS: Record<NutrientPick, string[]> = {
+  タンパク質: PROTEIN_PICK_KW,
+  脂質: FAT_KW,
+  カルシウム: [...CALCIUM_KW, '厚揚げ', 'いりこ', '煮干し', 'いわし', 'イワシ'],
+  ビタミンC: [...VITC_KW, 'パプリカ'],
+  亜鉛: ZINC_KW,
+}
+
+/** 材料名からの目安。その栄養を取りやすい料理か */
+export function recipeMatchesNutrient(recipe: Recipe, pick: NutrientPick): boolean {
+  const texts = [recipe.name, ...recipe.ingredients]
+  return NUTRIENT_PICK_KEYWORDS[pick].some((keyword) =>
+    texts.some((text) => text.includes(keyword))
+  )
+}
 
 /** 茶碗1杯（約150g）の目安 */
 export const RICE_BOWL_NUTRITION: NutritionEstimate = {

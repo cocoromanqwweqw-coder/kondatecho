@@ -2,7 +2,13 @@ import { useMemo } from 'react'
 import type { useAppState } from '../hooks/useAppState'
 import { useDisplayMode } from '../hooks/useDisplayMode'
 import { DAYS, DISH_ROLE_EMOJI, HEALTH_TAG_SHORT } from '../types'
-import { buildDayInsight, formatOtherDays } from '../lib/dayInsights'
+import {
+  buildDayInsight,
+  estimateRecipeNutrition,
+  formatOtherDays,
+  RICE_BOWL_NUTRITION,
+  type NutritionEstimate,
+} from '../lib/dayInsights'
 import { RecipePhoto } from './RecipePhoto'
 
 type App = ReturnType<typeof useAppState>
@@ -106,6 +112,7 @@ export function DayDetailPanel({ app, dayIndex }: Props) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <h4 className="text-sm font-bold text-gray-700 shrink-0">栄養・調理の目安</h4>
+              <p className="text-[10px] font-medium text-gray-500">一人分</p>
               {insight.riceAddedToNutrition && (
                 <p className="text-[10px] text-amber-700 leading-snug">
                   ※ ご飯1杯（約250kcal）を含めて計算
@@ -148,6 +155,25 @@ export function DayDetailPanel({ app, dayIndex }: Props) {
             <Stat label="糖質" value={`${n.sugarG}`} unit="g" />
             <Stat label="調理時間" value={`${insight.totalMinutes}`} unit="分" />
           </div>
+          <ul className="space-y-1.5 border-t border-orange-100 pt-2">
+            {insight.recipes.flatMap(({ role, recipe }) => {
+              if (!recipe) return []
+              return [
+                <li key={role} className="text-[11px] leading-snug">
+                  <p className="truncate font-medium text-gray-700">
+                    {DISH_ROLE_EMOJI[role]} {recipe.name}
+                  </p>
+                  <p className="text-gray-500">{formatRoughNutrition(estimateRecipeNutrition(recipe))}</p>
+                </li>,
+              ]
+            })}
+            {insight.riceAddedToNutrition && (
+              <li className="text-[11px] leading-snug">
+                <p className="font-medium text-gray-700">🍚 ご飯1杯</p>
+                <p className="text-gray-500">{formatRoughNutrition(RICE_BOWL_NUTRITION)}</p>
+              </li>
+            )}
+          </ul>
           <div className="space-y-1">
             <p className="text-[11px] text-gray-500">
               PFC P{insight.pfc.proteinPct}% / F{insight.pfc.fatPct}% / C{insight.pfc.carbsPct}%
@@ -265,6 +291,10 @@ export function DayDetailPanel({ app, dayIndex }: Props) {
       )}
     </div>
   )
+}
+
+function formatRoughNutrition(nutrition: NutritionEstimate): string {
+  return `${nutrition.calories}kcal · たんぱく${nutrition.proteinG}g · 脂質${nutrition.fatG}g · 炭水${nutrition.carbsG}g`
 }
 
 function Stat({

@@ -42,8 +42,15 @@ function recipeNameKey(name: string): string {
   return name.replace(/[（(][^）)]*[）)]/g, '').trim()
 }
 
+const REMOVED_GENRES = new Set<Recipe['genre']>(['韓国料理', 'エスニック'])
+
 export function isNicheRecipe(recipe: Recipe): boolean {
   return NICHE_IDS.has(recipe.id)
+}
+
+/** 候補・自動配置・検索から出さないジャンル */
+export function isRemovedGenre(recipe: Recipe): boolean {
+  return REMOVED_GENRES.has(recipe.genre)
 }
 
 const CORE_DINNER_NAMES = [

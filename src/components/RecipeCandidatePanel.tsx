@@ -3,6 +3,7 @@ import type { AppState, DishRole, Genre, Recipe } from '../types'
 import { DAYS, DISH_ROLE_EMOJI, DISH_ROLES, GENRES } from '../types'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import { hapticTap } from '../lib/haptic'
+import { NUTRIENT_PICKS, recipeMatchesNutrient, type NutrientPick } from '../lib/dayInsights'
 import { getCandidateRecipesMulti, searchCandidateRecipes } from '../lib/mealPlanner'
 import { isShidokuAcceptable, shidokuHits, shidokuNote } from '../lib/shidoku'
 import { RecipePhoto } from './RecipePhoto'
@@ -246,6 +247,7 @@ export function RecipeCandidatePanel({
   const [candidateGenre, setCandidateGenre] = useState<'すべて' | Genre>('すべて')
   const [query, setQuery] = useState('')
   const [ingredientQuery, setIngredientQuery] = useState('')
+  const [nutrient, setNutrient] = useState<NutrientPick | null>(null)
   const debouncedQuery = useDebouncedValue(query)
   const debouncedIngredient = useDebouncedValue(ingredientQuery)
 
@@ -280,6 +282,9 @@ export function RecipeCandidatePanel({
     if (candidateGenre !== 'すべて') {
       list = list.filter((r) => r.genre === candidateGenre)
     }
+    if (nutrient) {
+      list = list.filter((r) => recipeMatchesNutrient(r, nutrient))
+    }
     if (state.shidokuLean) {
       const lean = list.filter((r) => isShidokuAcceptable(r))
       list = isSearching
@@ -296,6 +301,7 @@ export function RecipeCandidatePanel({
     favoritesOnly,
     isSearching,
     candidateGenre,
+    nutrient,
   ])
 
   return (
@@ -395,6 +401,23 @@ export function RecipeCandidatePanel({
           小麦と植物油は出していません。乳製品か砂糖が1つだけなら残します
         </p>
       )}
+      <div className="mb-2 flex flex-wrap gap-1 shrink-0">
+        {NUTRIENT_PICKS.map((pick) => (
+          <button
+            key={pick}
+            type="button"
+            title="材料からの目安です"
+            onClick={() => setNutrient((current) => (current === pick ? null : pick))}
+            className={`px-2 py-1 text-xs rounded-full border transition ${
+              nutrient === pick
+                ? 'bg-orange-500 text-orange-950 border-orange-500'
+                : 'bg-white text-gray-600 border-gray-200 hover:border-orange-300'
+            }`}
+          >
+            {pick}
+          </button>
+        ))}
+      </div>
       <div className="mb-2 flex gap-1.5 shrink-0">
         <input
           type="text"
@@ -418,9 +441,11 @@ export function RecipeCandidatePanel({
         listHeightClass={listHeightClass}
         showShidoku={state.shidokuLean}
         emptyText={
-          state.shidokuLean
-            ? '小麦か植物油が入らない料理がありません。チップをオフにすると全部出ます'
-            : undefined
+          nutrient
+            ? `${nutrient}を取りやすい料理がありません`
+            : state.shidokuLean
+              ? '小麦か植物油が入らない料理がありません。チップをオフにすると全部出ます'
+              : undefined
         }
         onQuickAdd={onQuickAdd}
         onToggleFavorite={onToggleFavorite}

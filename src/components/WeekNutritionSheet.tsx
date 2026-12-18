@@ -77,12 +77,12 @@ export function WeekNutritionSheet({ app, onClose }: Props) {
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <Stat
-                  label="1日のカロリー目安"
+                  label="1人分のカロリー"
                   value={summary.avgCalories != null ? `${summary.avgCalories}` : '—'}
                   unit="kcal"
                 />
                 <Stat
-                  label="たんぱく質の目安"
+                  label="1人分のたんぱく質"
                   value={summary.avgProteinG != null ? `${summary.avgProteinG}` : '—'}
                   unit="g"
                 />

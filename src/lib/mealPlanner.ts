@@ -7,7 +7,7 @@ import {
   sortIndexedRecipesBySearch,
   type RecipeSearchIndexEntry,
 } from './recipeSearchIndex'
-import { isCoreDinnerRecipe, isNicheRecipe, isStapleRecipe } from './recipeHousehold'
+import { isCoreDinnerRecipe, isNicheRecipe, isRemovedGenre, isStapleRecipe } from './recipeHousehold'
 import { isShidokuAcceptable, shidokuHits } from './shidoku'
 import type { AppState, DishRole, Genre, MealType, PlannedMeal, Recipe } from '../types'
 import { DAYS, DISH_ROLES, MEAL_TYPES } from '../types'
@@ -131,7 +131,7 @@ export function generateWeeklyPlan(state: AppState): PlannedMeal[] {
 
   for (let dayIndex = 0; dayIndex < 7; dayIndex++) {
     for (const mealType of MEAL_TYPES) {
-      let candidates = getRecipes().filter((r) => !isNicheRecipe(r))
+      let candidates = getRecipes().filter((r) => !isNicheRecipe(r) && !isRemovedGenre(r))
       const disabledGenres = state.dayDisabledGenres[dayIndex] ?? []
       if (disabledGenres.length > 0) {
         const filtered = candidates.filter((r) => !disabledGenres.includes(r.genre))
@@ -200,7 +200,7 @@ export function getCandidateRecipes(
 ): Recipe[] {
   let list = [
     ...getCustomRecipesForRole(state, role),
-    ...getRecipes().filter((r) => r.dishRole === role && !isNicheRecipe(r)),
+    ...getRecipes().filter((r) => r.dishRole === role && !isNicheRecipe(r) && !isRemovedGenre(r)),
   ]
   const disabled = state.dayDisabledGenres[dayIndex] ?? []
   if (disabled.length > 0) {
@@ -313,6 +313,10 @@ export function searchCandidateRecipes(
     seen.add(entry.recipe.id)
     matched.push(entry)
   }
+
+  matched = matched.filter(
+    (entry) => entry.recipe.custom || entry.recipe.id.startsWith('custom-') || !isRemovedGenre(entry.recipe)
+  )
 
   const disabled = state.dayDisabledGenres[dayIndex] ?? []
   if (disabled.length > 0) {
