@@ -3,7 +3,12 @@ import type { AppState, DishRole, Genre, Recipe } from '../types'
 import { DAYS, DISH_ROLE_EMOJI, DISH_ROLES, GENRES } from '../types'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import { hapticTap } from '../lib/haptic'
-import { NUTRIENT_PICKS, recipeMatchesNutrient, type NutrientPick } from '../lib/dayInsights'
+import {
+  NUTRIENT_PICKS,
+  nutrientAmount,
+  recipeMatchesNutrient,
+  type NutrientPick,
+} from '../lib/dayInsights'
 import { getCandidateRecipesMulti, searchCandidateRecipes } from '../lib/mealPlanner'
 import { isShidokuAcceptable, shidokuHits, shidokuNote } from '../lib/shidoku'
 import { RecipePhoto } from './RecipePhoto'
@@ -290,6 +295,12 @@ export function RecipeCandidatePanel({
       list = isSearching
         ? lean
         : lean.sort((a, b) => shidokuHits(a).length - shidokuHits(b).length)
+    }
+    if (nutrient) {
+      list = list
+        .map((recipe, index) => ({ recipe, index, amount: nutrientAmount(recipe, nutrient) }))
+        .sort((a, b) => b.amount - a.amount || a.index - b.index)
+        .map((row) => row.recipe)
     }
     return list
   }, [

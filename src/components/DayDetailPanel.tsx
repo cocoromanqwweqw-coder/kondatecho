@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import type { useAppState } from '../hooks/useAppState'
 import { useDisplayMode } from '../hooks/useDisplayMode'
 import { DAYS, DISH_ROLE_EMOJI, HEALTH_TAG_SHORT } from '../types'
@@ -6,7 +6,10 @@ import {
   buildDayInsight,
   estimateRecipeNutrition,
   formatOtherDays,
+  ingredientsForLookup,
+  lookupIdForNutrient,
   RICE_BOWL_NUTRITION,
+  type NutrientKey,
   type NutritionEstimate,
 } from '../lib/dayInsights'
 import { RecipePhoto } from './RecipePhoto'
@@ -31,6 +34,7 @@ export function DayDetailPanel({ app, dayIndex }: Props) {
 
   const insight = useMemo(() => buildDayInsight(state, dayIndex), [state, dayIndex])
   const n = insight.nutrition
+  const [openGap, setOpenGap] = useState<NutrientKey | null>(null)
 
   return (
     <div className="bg-white rounded-xl p-2.5 shadow-sm border border-orange-200/80 space-y-2.5">
@@ -186,9 +190,37 @@ export function DayDetailPanel({ app, dayIndex }: Props) {
             </div>
           </div>
           {insight.missingNutrients.length > 0 ? (
-            <p className="text-xs text-red-600">
-              不足しがち: {insight.missingNutrients.join(' · ')}
-            </p>
+            <div className="space-y-1.5">
+              <p className="text-xs text-red-600">不足しがち</p>
+              <div className="flex flex-wrap gap-1">
+                {insight.missingNutrients.map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setOpenGap((current) => (current === key ? null : key))}
+                    className={`rounded-full border px-2 py-0.5 text-[11px] ${
+                      openGap === key
+                        ? 'border-orange-500 bg-orange-500 text-orange-950'
+                        : 'border-red-200 bg-white text-red-700'
+                    }`}
+                  >
+                    {key}
+                  </button>
+                ))}
+              </div>
+              {openGap && (
+                <div className="flex flex-wrap gap-1">
+                  {ingredientsForLookup(lookupIdForNutrient(openGap)).map((name) => (
+                    <span
+                      key={name}
+                      className="rounded-full bg-white px-2 py-0.5 text-[11px] text-gray-700"
+                    >
+                      {name}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
           ) : (
             <p className="text-xs text-neutral-600">主要栄養の偏りは少なめです</p>
           )}

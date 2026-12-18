@@ -1,10 +1,11 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { useAppState } from '../hooks/useAppState'
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock'
 import { DAYS } from '../types'
-import { getWeekNutritionSummary } from '../lib/dayInsights'
+import { getWeekNutritionSummary, lookupIdForGapLabel, type NutrientLookupId } from '../lib/dayInsights'
 import { formatDate, getWeekDates } from '../lib/storage'
+import { NutrientIngredientLookup } from './NutrientIngredientLookup'
 
 type App = ReturnType<typeof useAppState>
 
@@ -20,6 +21,8 @@ export function WeekNutritionSheet({ app, onClose }: Props) {
     [app.state]
   )
   const weekDates = getWeekDates(app.state.weekStartDate)
+  const [lookup, setLookup] = useState<NutrientLookupId | null>(null)
+  const [lookupScroll, setLookupScroll] = useState(0)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -98,14 +101,23 @@ export function WeekNutritionSheet({ app, onClose }: Props) {
                       const width = Math.round((gap.days.length / summary.plannedDays) * 100)
                       return (
                         <li key={gap.label}>
-                          <div className="flex items-baseline justify-between gap-2 text-sm text-gray-800">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const id = lookupIdForGapLabel(gap.label)
+                              if (!id) return
+                              setLookup(id)
+                              setLookupScroll((n) => n + 1)
+                            }}
+                            className="flex w-full items-baseline justify-between gap-2 text-left text-sm text-gray-800"
+                          >
                             <span>
                               <span aria-hidden>{gap.emoji}</span> {gap.label}
                             </span>
                             <span className="shrink-0 text-xs text-gray-500">
                               {gap.days.length}/{summary.plannedDays}日
                             </span>
-                          </div>
+                          </button>
                           <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white">
                             <div className="h-full bg-orange-500" style={{ width: `${width}%` }} />
                           </div>
@@ -120,6 +132,11 @@ export function WeekNutritionSheet({ app, onClose }: Props) {
               </section>
             </>
           )}
+          <NutrientIngredientLookup
+            selected={lookup}
+            onSelect={setLookup}
+            scrollToken={lookupScroll}
+          />
         </div>
       </div>
     </div>,

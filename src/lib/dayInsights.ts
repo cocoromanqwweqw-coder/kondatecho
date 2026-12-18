@@ -113,6 +113,76 @@ const PROTEIN_PICK_KW = [
   '魚',
 ]
 
+export const NUTRIENT_LOOKUPS = [
+  {
+    id: 'たんぱく質',
+    label: 'たんぱく質',
+    ingredients: ['鶏ささみ', '鶏むね肉', '牛肉', '鮭', 'ぶり', 'さば', '豚肉', 'いわし', 'ツナ', '豚ひき肉', 'えび', '合い挽き肉', '鶏もも肉', '納豆', '卵', '厚揚げ', '豆腐', 'あさり'],
+  },
+  {
+    id: '脂質',
+    label: '脂質',
+    ingredients: ['バター', 'マヨネーズ', 'ナッツ', 'ごま', '生クリーム', '豚バラ肉', 'チーズ', 'さんま', 'うなぎ', 'アボカド', 'さば', '牛肉', '鶏もも肉', '卵'],
+  },
+  {
+    id: '野菜',
+    label: '野菜',
+    ingredients: ['ごぼう', 'オクラ', 'きのこ', 'ブロッコリー', 'ほうれん草', 'カリフラワー', '春菊', 'にら', 'いんげん', '長ねぎ', 'にんじん', 'かぼちゃ', '小松菜', 'ピーマン', '貝割れ', 'なす', 'アスパラ', 'れんこん', 'キャベツ', '玉ねぎ', '大根', 'もやし', 'チンゲン菜', '白菜', 'レタス', 'トマト', 'きゅうり'],
+  },
+  {
+    id: 'カルシウム',
+    label: 'カルシウム',
+    ingredients: ['煮干し', '桜えび', 'ひじき', 'ごま', 'チーズ', 'しらす', 'わかめ', 'いわし', '厚揚げ', '水菜', '小松菜', 'ヨーグルト', '牛乳', '春菊', '豆腐', '納豆'],
+  },
+  {
+    id: '鉄分',
+    label: '鉄分',
+    ingredients: ['レバー', 'ひじき', 'ごま', 'しじみ', 'あさり', '納豆', '小松菜', '厚揚げ', '牛肉', 'かつお', 'ほうれん草', 'いわし', '卵', '豚肉', 'まぐろ'],
+  },
+  {
+    id: 'ビタミンC',
+    label: 'ビタミンC',
+    ingredients: ['パプリカ', 'ブロッコリー', 'レモン', 'ピーマン', 'キウイ', 'いちご', 'カリフラワー', 'キャベツ', 'オレンジ', '小松菜', 'じゃがいも', 'みかん', 'さつまいも', '白菜', 'トマト'],
+  },
+  {
+    id: '亜鉛',
+    label: '亜鉛',
+    ingredients: ['牡蠣', '煮干し', 'レバー', 'ごま', 'カシューナッツ', '牛肉', 'チーズ', 'ナッツ', 'うなぎ', '豚肉', '納豆', 'いわし', '鶏もも肉', '卵', '豆腐'],
+  },
+  {
+    id: '炭水化物',
+    label: '炭水化物',
+    ingredients: ['そうめん', 'パスタ', 'そば', 'うどん', 'ラーメン', 'もち', 'パン', '焼きそば麺', 'ご飯', 'さつまいも', 'かぼちゃ', 'じゃがいも', 'とうもろこし'],
+  },
+] as const
+
+export type NutrientLookupId = (typeof NUTRIENT_LOOKUPS)[number]['id']
+
+const MISSING_TO_LOOKUP: Record<NutrientKey, NutrientLookupId> = {
+  たんぱく質: 'たんぱく質',
+  '野菜・食物繊維': '野菜',
+  カルシウム: 'カルシウム',
+  鉄分: '鉄分',
+  ビタミンC: 'ビタミンC',
+  炭水化物: '炭水化物',
+}
+
+export function lookupIdForNutrient(key: NutrientKey): NutrientLookupId {
+  return MISSING_TO_LOOKUP[key]
+}
+
+export function lookupIdForGapLabel(label: string): NutrientLookupId | null {
+  if (label in MISSING_TO_LOOKUP) return MISSING_TO_LOOKUP[label as NutrientKey]
+  if (label === '野菜' || label === '葉もの' || label === 'にんじん' || label === 'ブロッコリー' || label === 'トマト') {
+    return '野菜'
+  }
+  return null
+}
+
+export function ingredientsForLookup(id: NutrientLookupId): readonly string[] {
+  return NUTRIENT_LOOKUPS.find((row) => row.id === id)?.ingredients ?? []
+}
+
 export const NUTRIENT_PICKS = ['タンパク質', '脂質', 'カルシウム', 'ビタミンC', '亜鉛'] as const
 
 export type NutrientPick = (typeof NUTRIENT_PICKS)[number]
@@ -125,12 +195,34 @@ const NUTRIENT_PICK_KEYWORDS: Record<NutrientPick, string[]> = {
   亜鉛: ZINC_KW,
 }
 
+function nutrientKeywordHits(recipe: Recipe, pick: NutrientPick): number {
+  const texts = [recipe.name, ...recipe.ingredients]
+  return NUTRIENT_PICK_KEYWORDS[pick].filter((keyword) =>
+    texts.some((text) => text.includes(keyword))
+  ).length
+}
+
 /** 材料名からの目安。その栄養を取りやすい料理か */
 export function recipeMatchesNutrient(recipe: Recipe, pick: NutrientPick): boolean {
-  const texts = [recipe.name, ...recipe.ingredients]
-  return NUTRIENT_PICK_KEYWORDS[pick].some((keyword) =>
-    texts.some((text) => text.includes(keyword))
-  )
+  return nutrientKeywordHits(recipe, pick) > 0
+}
+
+/** 選んだ栄養の多い順。大きいほど多い */
+export function nutrientAmount(recipe: Recipe, pick: NutrientPick): number {
+  const nutrition = estimateRecipeNutrition(recipe)
+  const hits = nutrientKeywordHits(recipe, pick)
+  switch (pick) {
+    case 'タンパク質':
+      return nutrition.proteinG * 100 + hits
+    case '脂質':
+      return nutrition.fatG * 100 + hits
+    case 'カルシウム':
+      return nutrition.calciumHint * 100 + hits
+    case 'ビタミンC':
+      return nutrition.vitaminCHint * 100 + hits
+    case '亜鉛':
+      return hits
+  }
 }
 
 /** 茶碗1杯（約150g）の目安 */
